@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>John's Christmas Quiz</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+/* GENERAL STYLES */
+body {
+    margin:0;
+    min-height:100vh;
+    background:black;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-family:'Press Start 2P', cursive;
+    color:white;
+    direction:rtl;
+}
+
+.hidden { display:none; }
+
+/* BOX STYLES */
+.box{
+    background:rgba(0,0,0,0.9);
+    border-radius:20px;
+    padding:30px;
+    width:90%;
+    max-width:800px;
+    text-align:center;
+    box-shadow:0 0 25px cyan;
+    margin:auto;
+}
+
+/* MENU STYLES */
+#menu h1 { margin-bottom:10px; }
+.menu-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+    gap:40px;
+    margin-top:30px;
+}
+
+.menu-card{
+    background:rgba(0,0,0,0.8);
+    border:3px solid white;
+    border-radius:25px;
+    padding:40px;
+    height:250px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    transition:0.3s;
+}
+.menu-card:hover{
+    transform:scale(1.1);
+    box-shadow:0 0 30px cyan;
+}
+
+/* BUTTONS */
+button{
+    background:black;
+    color:white;
+    border:2px solid white;
+    padding:20px;
+    border-radius:20px;
+    cursor:pointer;
+    font-size:20px;
+    width:100%;
+    height:100%;
+}
+button:hover{
+    animation:rainbow 1s infinite;
+}
+
+/* QUIZ STYLES */
+.top{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-size:14px;
+    gap:10px;
+}
+
+.sound-btn{
+    width:auto;
+    padding:5px 15px;
+    font-size:16px;
+    height:auto;
+}
+
+.progress{
+    height:12px;
+    background:#222;
+    border-radius:10px;
+    overflow:hidden;
+    margin:15px 0;
+}
+.bar{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,red,yellow,lime,cyan,magenta);
+    transition:0.4s;
+}
+
+.question{
+    font-size:24px;
+    margin:20px 0;
+}
+
+.option{
+    border:2px solid white;
+    padding:15px;
+    margin:10px auto;
+    width:80%;
+    border-radius:12px;
+    cursor:pointer;
+}
+.option:hover{animation:rainbow 1.5s infinite;}
+
+audio{display:none;}
+</style>
+</head>
+<body>
+
+<audio id="music" loop>
+  <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3">
+</audio>
+
+<!-- MENU -->
+<div class="box" id="menu">
+    <h1>قائمة الاختبارات</h1>
+    <p>اختر الاختبار الذي تريد اللعب به:</p>
+    <div class="menu-grid">
+        <div class="menu-card"><button onclick="startQuiz()">John’s Christmas Quiz</button></div>
+        <div class="menu-card"><button disabled>Empty Quiz 1</button></div>
+        <div class="menu-card"><button disabled>Empty Quiz 2</button></div>
+        <div class="menu-card"><button disabled>Empty Quiz 3</button></div>
+        <div class="menu-card"><button disabled>Empty Quiz 4</button></div>
+        <div class="menu-card"><button disabled>Empty Quiz 5</button></div>
+    </div>
+</div>
+
+<!-- QUIZ -->
+<div class="box hidden" id="quizBox">
+    <div class="top">
+        <div id="timer">⏱ 20</div>
+        <div id="score">⭐ 0</div>
+        <button class="sound-btn" onclick="toggleMusic()">🔊</button>
+    </div>
+
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div id="quiz"></div>
+</div>
+
+<!-- END -->
+<div class="box hidden" id="end">
+    <h2 id="final"></h2>
+    <p id="thanks" style="margin-top:20px;font-size:18px;">Made By John ❤️ Thanks For Playing</p>
+    <button onclick="backToMenu()">⬅ العودة للقائمة</button>
+</div>
+
+<script>
+const TIME_LIMIT = 20;
+const questions = [
+  {q:"كيف كان يوحنا المعمدان يكرز؟",o:["بالماء والروح","بمعمودية وتوبة","بالماء والصابون","بالماء فقط"],a:1},
+  {q:"أين كان يوحنا المعمدان يكرز؟",o:["نهر الأردن","نهر النيل","نهر الأمازون","بحيرة ناصر"],a:0},
+  {q:"ماذا كان يرتدي يوحنا المعمدان؟",o:["جلد حيوانات","حرير","قطن","وبر الإبل"],a:3},
+  {q:"ماذا كان يأكل يوحنا المعمدان؟",o:["ما يصطاده","من يقابله","العشب","جراد وعسل"],a:3},
+  {q:"وَلِلْوَقْتِ وَهُوَ صَاعِدٌ مِنَ الْمَاءِ رَأَى السَّمَاوَاتِ قَدِ انْشَقَّتْ، وَالرُّوحَ مِثْلَ؟",o:["يمامة","حمامة","نسر","غراب"],a:1},
+  {q:"من قال «هذا هو ابني الحبيب الذي به سررت»؟",o:["الابن","الروح القدس","الآب","الله"],a:2},
+  {q:"كيف كان يوحنا المعمدان يهيئ الطريق للرب؟",o:["يدعو إلى القتال","يدعو إلى التوبة","يدعو إلى الغنى","يدعو إلى الهروب"],a:1},
+  {q:"من هو الذي عمّده يوحنا المعمدان؟",o:["موسى","إيليا","يسوع المسيح","إشعياء"],a:2},
+  {q:"ماذا قال يوحنا المعمدان عن نفسه؟",o:["أنا المسيح","أنا نبي عظيم","أنا صوت صارخ في البرية","أنا ملاك من السماء"],a:2},
+  {q:"أين كان يعيش يوحنا المعمدان أغلب الوقت؟",o:["في القصر","في المدينة","في البرية","في الهيكل"],a:2},
+  {q:"بماذا كان يوحنا يعمّد الناس؟",o:["بالزيت","بالنار","بالماء","بالروح فقط"],a:2},
+  {q:"ماذا قال يوحنا عن الذي يأتي بعده؟",o:["أعظم مني","أضعف مني","لا أعرفه","مساوٍ لي"],a:0},
+  {q:"ما هو هدف معمودية يوحنا؟",o:["الشفاء","التوبة وغفران الخطايا","الاحتفال","التعليم"],a:1},
+  {q:"من الذي أرسل يوحنا المعمدان للخدمة؟",o:["الناس","الملوك","الله","الكهنة"],a:2},
+  {q:"ما هي الرسالة الأساسية ليوحنا المعمدان؟",o:["الفرح","التوبة","الغنى","السلام"],a:1},
+  {q:"كيف كانت حياة يوحنا المعمدان؟",o:["لعب","غنى","إيمان","نوم"],a:2},
+  {q:"ماذا كان يوحنا يفعل قبل مجيء المسيح؟",o:["يهيئ الطريق","يبني مدينة","يلعب","ينام"],a:0},
+  {q:"ماذا فعل الناس عندما سمعوا كرازة يوحنا؟",o:["تجاهلوه","سخروا منه","اعترفوا بخطاياهم","حاربوه"],a:2},
+  {q:"ماذا قال يوحنا للجنود؟",o:["اتركوا السلاح","اهربوا","موتوني","لا تظلموا أحدًا"],a:3},
+  {q:"ماذا قال يوحنا عن نفسه أمام المسيح؟",o:["أنا أعظم منك","أنا نبي مثلك","أنا لا أستحق أن أكون نبي","أنا لا أستحق أن أحل سيور حذائك"],a:3},
+  {q:"بماذا كان يوحنا المعمدان يوبّخ الناس؟",o:["بالكلام اللطيف","بالحق والتوبة","بالصمت","بالقوة"],a:1}
+];
+
+let i=0, score=0, time=TIME_LIMIT, timer;
+
+function startQuiz(){
+    i=0;
+    score=0;
+    document.getElementById("menu").classList.add("hidden");
+    document.getElementById("end").classList.add("hidden");
+    document.getElementById("quizBox").classList.remove("hidden");
+    document.getElementById("music").play();
+    loadQ();
+}
+
+function loadQ(){
+    clearInterval(timer);
+
+    if(i >= questions.length){
+        document.getElementById("quizBox").classList.add("hidden");
+        document.getElementById("end").classList.remove("hidden");
+        document.getElementById("final").innerText =
+            `⭐ نتيجتك ${score} / ${questions.length}`;
+        return;
+    }
+
+    time = TIME_LIMIT;
+    document.getElementById("timer").innerText="⏱ "+time;
+    document.getElementById("score").innerText="⭐ "+score;
+    document.getElementById("bar").style.width =
+        (i/questions.length*100)+"%";
+
+    const q = questions[i];
+    let h = `<div class="question">${q.q}</div>`;
+    q.o.forEach((op,idx)=>{
+        h += `<div class="option" onclick="answer(${idx})">${op}</div>`;
+    });
+    document.getElementById("quiz").innerHTML = h;
+
+    timer = setInterval(()=>{
+        time--;
+        document.getElementById("timer").innerText="⏱ "+time;
+        if(time === 0){
+            i++;
+            loadQ();
+        }
+    },1000);
+}
+
+function answer(x){
+    clearInterval(timer);
+    if(x === questions[i].a) score++;
+    i++;
+    loadQ();
+}
+
+function toggleMusic(){
+    const m=document.getElementById("music");
+    m.paused ? m.play() : m.pause();
+}
+
+function backToMenu(){
+    document.getElementById("end").classList.add("hidden");
+    document.getElementById("menu").classList.remove("hidden");
+}
+</script>
+</body>
+</html>
